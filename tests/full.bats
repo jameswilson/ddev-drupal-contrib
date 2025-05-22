@@ -150,6 +150,7 @@ teardown_file() {
   ddev mutagen sync
   ddev stylelint --version
   ddev eslint --version
+  ddev cspell --version
 }
 
 @test "ddev eslint lints files in symlinked directories" {
