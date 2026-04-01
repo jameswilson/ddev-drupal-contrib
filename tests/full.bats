@@ -153,6 +153,29 @@ teardown_file() {
   ddev cspell --version
 }
 
+@test "ddev cspell checks top-level and nested files and respects the project dictionary" {
+  # cspell:ignore flibbertquux wibblefrumple
+  printf 'flibbertquux\n' > spelling.txt
+  printf 'wibblefrumple\n' > tests/nested.txt
+
+  run ! ddev cspell
+  assert_output --partial "flibbertquux"
+  assert_output --partial "wibblefrumple"
+  # DDEV skips the post-command sync when cspell exits with an error.
+  ddev mutagen sync
+  [ ! -e .cspell-project-words.txt ]
+  [ ! -e .cspell.json ]
+  [ ! -e .cspell.ddev.json ]
+
+  cat spelling.txt tests/nested.txt > .cspell-project-words.txt
+  run -0 ddev cspell
+  cat spelling.txt tests/nested.txt | cmp - .cspell-project-words.txt
+  [ ! -e .cspell.json ]
+  [ ! -e .cspell.ddev.json ]
+
+  rm spelling.txt tests/nested.txt .cspell-project-words.txt
+}
+
 @test "ddev eslint lints files in symlinked directories" {
   mkdir js
   printf 'debugger;\n' > js/eslint_test.js
